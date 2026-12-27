@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Landing from './components/landing/Landing';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
@@ -13,6 +13,7 @@ import HelpModal from './components/layout/HelpModal';
 import Login from './components/auth/Login';
 import { useAnalysis } from './hooks/useAnalysis';
 import { supabase } from './supabase';
+import './components/layout/workspace.css';
 
 function App() {
   const [isAuthorized, setIsAuthorized] = useState(false);
@@ -22,8 +23,8 @@ function App() {
   const [activeView, setActiveView] = useState('terminal'); // terminal, watchlist, signals, reports
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const { status, toolStates, brief, error, startAnalysis } = useAnalysis();
-  
+  const { status, toolStates, brief, error, startAnalysis, cancelAnalysis } = useAnalysis();
+
   useEffect(() => {
     // Check for initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -32,13 +33,19 @@ function App() {
     });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setIsAuthorized(!!session);
+      if (!session) {
+        cancelAnalysis();
+        setCurrentTicker(null);
+      }
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [cancelAnalysis]);
 
   const handleSearch = (ticker, refresh = false) => {
     setCurrentTicker(ticker);
@@ -46,10 +53,11 @@ function App() {
     startAnalysis(ticker, refresh);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
+    cancelAnalysis();
     await supabase.auth.signOut();
     setCurrentTicker(null);
-  };
+  }, [cancelAnalysis]);
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -70,17 +78,17 @@ function App() {
 
     // Listen for activity
     const activityEvents = ['mousemove', 'keydown', 'click', 'scroll'];
-    activityEvents.forEach(event => {
+    activityEvents.forEach((event) => {
       window.addEventListener(event, resetTimer);
     });
 
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
-      activityEvents.forEach(event => {
+      activityEvents.forEach((event) => {
         window.removeEventListener(event, resetTimer);
       });
     };
-  }, [isAuthorized]);
+  }, [isAuthorized, handleLogout]);
 
   if (!isAuthorized) {
     return <Login />;
@@ -89,7 +97,11 @@ function App() {
   if (!currentTicker) {
     return (
       <>
-        <Landing onSearch={handleSearch} onLogout={handleLogout} />
+        <Landing
+          onSearch={handleSearch}
+          onLogout={handleLogout}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </>
     );
@@ -108,8 +120,8 @@ function App() {
       case 'terminal':
       default:
         return (
-          <Dashboard 
-            ticker={currentTicker} 
+          <Dashboard
+            ticker={currentTicker}
             status={status}
             toolStates={toolStates}
             brief={brief}
@@ -121,13 +133,16 @@ function App() {
   };
 
   return (
-    <div className={`app-container ${sidebarCollapsed ? 'collapsed' : ''}`}>
+    <div
+      className={`app-container ${sidebarCollapsed ? 'collapsed' : ''} ${activeView === 'terminal' ? 'is-analysis' : ''}`}
+    >
       <TopBar
         ticker={currentTicker}
         onSearch={handleSearch}
         status={status}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
+        onLogout={handleLogout}
       />
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -137,15 +152,12 @@ function App() {
         onLogout={handleLogout}
         onOpenHelp={() => setHelpOpen(true)}
       />
-      <main className="main-content">
-        {renderContent()}
-      </main>
+      <main className="main-content">{renderContent()}</main>
       <StatusBar brief={brief} />
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
-
 
 export default App;
