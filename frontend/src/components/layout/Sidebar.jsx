@@ -1,83 +1,26 @@
+const NAV = [
+  ['terminal', 'Analysis', 'M4 17l5-5 4 3 7-8M16 7h4v4'],
+  ['watchlist', 'Watchlist', 'M6 4h12v16l-6-4-6 4z'],
+  ['signals', 'Signals', 'M3 12h4l3-7 4 14 3-7h4'],
+  ['eval', 'Evaluation', 'M4 19V9m8 10V5m8 14V12'],
+  ['reports', 'Reports', 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6'],
+];
+function Icon({ path }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>;
+}
 export default function Sidebar({ collapsed, onToggle, activeView, onViewChange, onLogout, onOpenHelp }) {
-  const NavItem = ({ id, label, icon, disabled = false }) => {
-    const active = activeView === id;
-    
-    return (
-      <div 
-        className={`nav-item ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
-        onClick={() => !disabled && onViewChange(id)}
-        style={{ 
-          padding: '10px 12px', 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '12px', 
-          cursor: disabled ? 'not-allowed' : 'pointer', 
-          justifyContent: collapsed ? 'center' : 'flex-start',
-          color: active ? 'var(--accent-amber)' : 'var(--text-muted)',
-          opacity: disabled ? 0.5 : 1,
-          position: 'relative'
-        }} 
-        title={disabled ? `${label} // PHASE_2 // COMING_SOON` : label}
-      >
-        <span style={{ width: '20px', textAlign: 'center' }}>{icon}</span> 
-        {!collapsed && <span style={{ fontSize: '11px', letterSpacing: '1px', fontWeight: active ? 'bold' : 'normal' }}>{label}</span>}
-        {active && !collapsed && <span style={{ marginLeft: 'auto', fontSize: '10px' }}>▶</span>}
-      </div>
-    );
-  };
-
-  return (
-    <div className="sidebar" style={{ display: 'flex', flexDirection: 'column', height: '100%', transition: 'all 0.3s' }}>
-      <div style={{ padding: collapsed ? '24px 16px' : '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '24px', height: '24px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--accent-amber)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <div style={{ width: '8px', height: '10px', backgroundColor: 'var(--accent-amber)', clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}></div>
-          </div>
-          {!collapsed && (
-            <div>
-              <div style={{ color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '11px', letterSpacing: '1px', whiteSpace: 'nowrap' }}>SOVEREIGN_01</div>
-              <div style={{ color: 'var(--accent-amber)', fontSize: '9px', letterSpacing: '1px', whiteSpace: 'nowrap' }}>LEVEL_4_ACCESS</div>
-            </div>
-          )}
-        </div>
-        {!collapsed && (
-          <button onClick={onToggle} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}>
-            «
-          </button>
-        )}
-      </div>
-      
-      {collapsed && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
-          <button onClick={onToggle} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}>
-            »
-          </button>
-        </div>
-      )}
-      
-      <div style={{ padding: collapsed ? '24px 8px' : '24px 16px', flex: 1 }}>
-        {!collapsed && <div style={{ color: 'var(--text-muted)', fontSize: '10px', letterSpacing: '2px', marginBottom: '16px', paddingLeft: '8px' }}>NAVIGATION</div>}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <NavItem id="terminal" label="TERMINAL" icon="▶" />
-          <NavItem id="watchlist" label="WATCHLIST" icon="○" />
-          <NavItem id="signals" label="SIGNALS" icon="⚡" />
-          <NavItem id="eval" label="EVAL" icon="◎" />
-          <NavItem id="reports" label="REPORTS" icon="📄" />
-        </nav>
-      </div>
-
-      <div style={{ padding: collapsed ? '24px 8px' : '24px 16px', borderTop: '1px solid var(--border)' }}>
-        <div style={{ padding: '8px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', justifyContent: collapsed ? 'center' : 'flex-start' }} title="HELP" onClick={onOpenHelp}>
-          <span>?</span> {!collapsed && <span>HELP</span>}
-        </div>
-        <div 
-          style={{ padding: '8px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', justifyContent: collapsed ? 'center' : 'flex-start' }} 
-          title="LOGOUT"
-          onClick={onLogout}
-        >
-          <span>→</span> {!collapsed && <span>LOGOUT</span>}
-        </div>
-      </div>
+  return <aside className="sidebar workspace-sidebar">
+    <div className="workspace-brand">
+      <span className="workspace-mark" aria-hidden="true"><Icon path="M4 17l5-6 4 3 7-9M16 5h4v4" /></span>
+      {!collapsed && <div className="workspace-brand-copy"><strong>FinSight</strong><small>Research workspace</small></div>}
+      <button className="workspace-icon workspace-collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={onToggle}>{collapsed ? '›' : '‹'}</button>
     </div>
-  );
+    <nav aria-label="Workspace" className="workspace-nav">
+      {NAV.map(([id,label,path]) => <button type="button" key={id} title={label} aria-current={activeView === id ? 'page' : undefined} aria-label={label} className={`workspace-nav-item ${activeView === id ? 'selected' : ''}`} onClick={()=>onViewChange(id)}><Icon path={path}/>{!collapsed && <span>{label}</span>}</button>)}
+    </nav>
+    <div className="workspace-nav-footer">
+      <button className="workspace-nav-item" type="button" aria-label="Help" title="Help" onClick={onOpenHelp}><Icon path="M9 9a3 3 0 116 0c0 2-3 2-3 5m0 3h.01M12 22a10 10 0 110-20 10 10 0 010 20" />{!collapsed && <span>Help</span>}</button>
+      <button className="workspace-nav-item" type="button" aria-label="Sign out" title="Sign out" onClick={onLogout}><Icon path="M9 4H4v16h5m0-8h11m-4-4 4 4-4 4"/>{!collapsed && <span>Sign out</span>}</button>
+    </div>
+  </aside>;
 }

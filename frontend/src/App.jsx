@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Landing from './components/landing/Landing';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
@@ -22,7 +22,7 @@ function App() {
   const [activeView, setActiveView] = useState('terminal'); // terminal, watchlist, signals, reports
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const { status, toolStates, brief, error, startAnalysis } = useAnalysis();
+  const { status, toolStates, brief, error, startAnalysis, cancelAnalysis } = useAnalysis();
   
   useEffect(() => {
     // Check for initial session
@@ -35,10 +35,11 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setIsAuthorized(!!session);
+      if (!session) { cancelAnalysis(); setCurrentTicker(null); }
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [cancelAnalysis]);
 
   const handleSearch = (ticker, refresh = false) => {
     setCurrentTicker(ticker);
@@ -46,10 +47,11 @@ function App() {
     startAnalysis(ticker, refresh);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
+    cancelAnalysis();
     await supabase.auth.signOut();
     setCurrentTicker(null);
-  };
+  }, [cancelAnalysis]);
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -80,7 +82,7 @@ function App() {
         window.removeEventListener(event, resetTimer);
       });
     };
-  }, [isAuthorized]);
+  }, [isAuthorized, handleLogout]);
 
   if (!isAuthorized) {
     return <Login />;
@@ -89,7 +91,7 @@ function App() {
   if (!currentTicker) {
     return (
       <>
-        <Landing onSearch={handleSearch} onLogout={handleLogout} />
+        <Landing onSearch={handleSearch} onLogout={handleLogout} onOpenSettings={() => setSettingsOpen(true)} />
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </>
     );
@@ -128,6 +130,7 @@ function App() {
         status={status}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
+        onLogout={handleLogout}
       />
       <Sidebar
         collapsed={sidebarCollapsed}
