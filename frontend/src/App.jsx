@@ -13,6 +13,7 @@ import HelpModal from './components/layout/HelpModal';
 import Login from './components/auth/Login';
 import { useAnalysis } from './hooks/useAnalysis';
 import { supabase } from './supabase';
+import './components/layout/workspace.css';
 
 function App() {
   const [isAuthorized, setIsAuthorized] = useState(false);
@@ -23,7 +24,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const { status, toolStates, brief, error, startAnalysis, cancelAnalysis } = useAnalysis();
-  
+
   useEffect(() => {
     // Check for initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -32,10 +33,15 @@ function App() {
     });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setIsAuthorized(!!session);
-      if (!session) { cancelAnalysis(); setCurrentTicker(null); }
+      if (!session) {
+        cancelAnalysis();
+        setCurrentTicker(null);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -72,13 +78,13 @@ function App() {
 
     // Listen for activity
     const activityEvents = ['mousemove', 'keydown', 'click', 'scroll'];
-    activityEvents.forEach(event => {
+    activityEvents.forEach((event) => {
       window.addEventListener(event, resetTimer);
     });
 
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
-      activityEvents.forEach(event => {
+      activityEvents.forEach((event) => {
         window.removeEventListener(event, resetTimer);
       });
     };
@@ -91,7 +97,11 @@ function App() {
   if (!currentTicker) {
     return (
       <>
-        <Landing onSearch={handleSearch} onLogout={handleLogout} onOpenSettings={() => setSettingsOpen(true)} />
+        <Landing
+          onSearch={handleSearch}
+          onLogout={handleLogout}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </>
     );
@@ -110,8 +120,8 @@ function App() {
       case 'terminal':
       default:
         return (
-          <Dashboard 
-            ticker={currentTicker} 
+          <Dashboard
+            ticker={currentTicker}
             status={status}
             toolStates={toolStates}
             brief={brief}
@@ -123,7 +133,9 @@ function App() {
   };
 
   return (
-    <div className={`app-container ${sidebarCollapsed ? 'collapsed' : ''}`}>
+    <div
+      className={`app-container ${sidebarCollapsed ? 'collapsed' : ''} ${activeView === 'terminal' ? 'is-analysis' : ''}`}
+    >
       <TopBar
         ticker={currentTicker}
         onSearch={handleSearch}
@@ -140,15 +152,12 @@ function App() {
         onLogout={handleLogout}
         onOpenHelp={() => setHelpOpen(true)}
       />
-      <main className="main-content">
-        {renderContent()}
-      </main>
+      <main className="main-content">{renderContent()}</main>
       <StatusBar brief={brief} />
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
-
 
 export default App;
